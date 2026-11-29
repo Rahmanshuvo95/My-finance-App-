@@ -15,6 +15,7 @@ permissions:
 jobs:
   iphone-webkit:
     runs-on: ubuntu-24.04
+    container: mcr.microsoft.com/playwright:v1.56.1-noble
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -23,8 +24,6 @@ jobs:
           node-version: 22
       - name: Install application and test dependencies
         run: npm install --no-save --package-lock=false @playwright/test@1.56.1
-      - name: Install Safari engine dependencies
-        run: npx playwright install --with-deps webkit chromium
       - name: Accounting and PWA tests
         run: npm test
       - name: Build production application
