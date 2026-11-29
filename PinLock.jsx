@@ -49,14 +49,14 @@ export function PinGate({db,demo,children}){
   setGate({enabled:true,locked:true});setReset(false);setProblem('');
   Promise.resolve(db.rpc('ift_pin_lock_grant',{p_token:retiringToken||''})).catch(()=>{});
  }
- useEffect(()=>{if(demo)return;const expired=()=>lock();window.addEventListener('ift:pin-expired',expired);return()=>window.removeEventListener('ift:pin-expired',expired);},[uid,demo]);
+ useEffect(()=>{if(demo)return;const expired=()=>lock(true);window.addEventListener('ift:pin-expired',expired);return()=>window.removeEventListener('ift:pin-expired',expired);},[uid,demo]);
  useEffect(()=>{
   if(demo||!uid||!gate?.enabled||gate.locked||!gate.token)return;
   async function renew(){
    clearTimeout(renewTimer.current);
    if(renewing.current||!navigator.onLine||!grantRef.current)return;
    renewing.current=true;lastRenew.current=Date.now();
-   try{const {data,error}=await db.rpc('ift_pin_touch');if(!grantRef.current)return;if(data?.error==='locked'){lock();return;}
+   try{const {data,error}=await db.rpc('ift_pin_touch');if(!grantRef.current)return;if(data?.error==='locked'){lock(true);return;}
     if(!error&&data?.expires_at){grantRef.current={...grantRef.current,expires_at:data.expires_at,lastActivity:lastActivity.current};saveGrant(uid,grantRef.current);}
    }catch{}finally{renewing.current=false;}
   }
