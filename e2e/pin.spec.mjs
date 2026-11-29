@@ -44,16 +44,16 @@ test('Aurora and Midnight welcome screens preserve theme, password visibility an
  const password=page.getByLabel('Password',{exact:true});await password.fill('qa-account-password');
  await page.getByRole('button',{name:'Show password',exact:true}).click();await expect(password).toHaveAttribute('type','text');
  await page.getByRole('button',{name:'Hide password',exact:true}).click();await expect(password).toHaveAttribute('type','password');
- await page.screenshot({path:info.outputPath('welcome-aurora.png'),fullPage:true});
+ await expect(page.locator('.entry-content')).toHaveCSS('opacity','1');await page.screenshot({animations:'disabled',path:info.outputPath('welcome-aurora.png'),fullPage:true});
  await page.getByRole('button',{name:'Use Midnight mode',exact:true}).click();await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
- await page.screenshot({path:info.outputPath('welcome-midnight.png'),fullPage:true});
+ await expect(page.locator('.entry-content')).toHaveCSS('opacity','1');await page.screenshot({animations:'disabled',path:info.outputPath('welcome-midnight.png'),fullPage:true});
  await page.getByRole('button',{name:'Sign in',exact:true}).click();await expect(page.getByRole('heading',{name:/^Welcome back/})).toBeVisible();
  await expect(page.locator('html')).toHaveAttribute('data-theme','dark');expect(mock.requests).toBe(0);
- await page.screenshot({path:info.outputPath('pin-midnight.png'),fullPage:true});
+ await expect(page.locator('.entry-content')).toHaveCSS('opacity','1');await page.screenshot({animations:'disabled',path:info.outputPath('pin-midnight.png'),fullPage:true});
  for(const digit of '493')await page.getByRole('button',{name:'Digit '+digit,exact:true}).click();
  await page.getByRole('button',{name:'Delete last PIN digit',exact:true}).click();expect(mock.unlocks).toBe(0);
  await page.getByRole('button',{name:'Use Aurora mode',exact:true}).click();await expect(page.locator('html')).toHaveAttribute('data-theme','light');
- await page.screenshot({path:info.outputPath('pin-aurora.png'),fullPage:true});
+ await expect(page.locator('.entry-content')).toHaveCSS('opacity','1');await page.screenshot({animations:'disabled',path:info.outputPath('pin-aurora.png'),fullPage:true});
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  for(const digit of '3827')await page.getByRole('button',{name:'Digit '+digit,exact:true}).click();
  await expect(page.getByRole('heading',{name:'Home',exact:true})).toBeVisible();expect(mock.unlocks).toBe(1);
@@ -74,7 +74,7 @@ test('PIN blocks reads, rejects a wrong code, and unlocks with a server proof',a
  for(const digit of '111111')await page.getByRole('button',{name:'Digit '+digit,exact:true}).click();await expect(page.getByRole('alert')).toContainText('Incorrect PIN');expect(mock.requests).toBe(0);
  expect(mock.unlocks).toBe(1);await unlock(page);expect(mock.unlocks).toBe(2);expect(mock.requests).toBeGreaterThan(0);
  mock.expire();await page.getByRole('button',{name:'Refresh accounts',exact:true}).click();await expect(page.getByRole('heading',{name:/^Welcome back/})).toBeVisible();
- await page.screenshot({path:info.outputPath('iphone-pin-lock.png'),fullPage:true});expect(errors).toEqual([]);
+ await expect(page.locator('.entry-content')).toHaveCSS('opacity','1');await page.screenshot({animations:'disabled',path:info.outputPath('iphone-pin-lock.png'),fullPage:true});expect(errors).toEqual([]);
 });
 test('PIN idle timeout resets on activity and locks after background suspension',async({page})=>{
  await page.clock.install();await backend(page);await login(page);await unlock(page);
