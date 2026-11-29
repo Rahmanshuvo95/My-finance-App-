@@ -42,4 +42,6 @@ jobs:
           path: |
             playwright-report/
             test-results/
+            preview-report/
+            preview-test-results/
           retention-days: 7

@@ -7,7 +7,8 @@ export default defineConfig({
  expect:{timeout:30000},
  workers:2,
  retries:0,
- reporter:[['list'],['html',{open:'never'}]],
+ outputDir:process.env.IFT_PREVIEW_QA==='1'?'preview-test-results':'test-results',
+ reporter:[['list'],['html',{open:'never',outputFolder:process.env.IFT_PREVIEW_QA==='1'?'preview-report':'playwright-report'}]],
  use:{...phone,browserName:'webkit',locale:'en-GB',timezoneId:'Asia/Dhaka',serviceWorkers:'allow',actionTimeout:15000,trace:'retain-on-failure',screenshot:'only-on-failure'},
  projects:[
   {name:'local-iPhone-390',use:{baseURL:'http://127.0.0.1:4173',viewport:{width:390,height:844},screen:{width:390,height:844}}},
