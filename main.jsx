@@ -39,6 +39,7 @@ import {dhakaDate} from './finance/dates.js';
 import {balancesHidden,setBalancesHidden,amountInputType} from './privacy.js';
 import './ift2.css';
 import './aurora.css';
+import {WelcomeAuth,useAppearance} from './EntryScreens.jsx';
 const db = createClient(supabaseUrl, supabaseKey,{global:{fetch:createPinFetch(supabaseUrl)}});
 const today = dhakaDate;
 const preview = typeof __IFT_PREVIEW__ !== 'undefined' && __IFT_PREVIEW__;
@@ -86,8 +87,7 @@ function App(){
  useEffect(()=>{const update=()=>setPrivacy(balancesHidden()),storage=e=>{if(e.key==='ift-balance-hidden')setBalancesHidden(e.newValue==='yes');},tick=()=>{if(document.visibilityState==='visible')setBusinessDate(today());};window.addEventListener('ift:privacy',update);window.addEventListener('storage',storage);document.addEventListener('visibilitychange',tick);const timer=setInterval(tick,60000);return()=>{window.removeEventListener('ift:privacy',update);window.removeEventListener('storage',storage);document.removeEventListener('visibilitychange',tick);clearInterval(timer);};},[]);
  const [online,setOnline]=useState(()=>navigator.onLine);
  useEffect(()=>{const update=()=>setOnline(navigator.onLine);window.addEventListener('online',update);window.addEventListener('offline',update);return()=>{window.removeEventListener('online',update);window.removeEventListener('offline',update);};},[]);
- const [theme,setTheme]=useState(()=>{try{return localStorage.getItem('ift-theme')==='dark'?'dark':'light';}catch{return 'light';}});
- useEffect(()=>{document.documentElement.dataset.theme=theme;try{localStorage.setItem('ift-theme',theme);}catch{}},[theme]);
+ const [theme,setTheme]=useAppearance();
  const [soundEnabled,setSoundEnabled]=useState(()=>{try{return localStorage.getItem('ift-sound')!=='off';}catch{return true;}});
  useEffect(()=>{
   setSoundPreference(soundEnabled);
@@ -343,16 +343,7 @@ function AccountLedger({account,transactions,balance,accountName,onBack,onEdit,o
   {account.type==='credit_card'&&<p className="help-note">A negative ledger balance is the amount owed. Card payments appear as money in.</p>}
  </section>;
 }
-function Auth({error,setError}){
- const [mode,setMode]=useState('login'),[busy,setBusy]=useState(false),[message,setMessage]=useState('');
- async function submit(e){e.preventDefault();if(busy)return;setBusy(true);setError('');setMessage('');const f=new FormData(e.currentTarget);try{
-  const credentials={email:String(f.get('email')).trim(),password:String(f.get('password'))};
-  const result=mode==='signup'?await db.auth.signUp(credentials):await db.auth.signInWithPassword(credentials);
-  if(result.error)throw result.error;
-  if(mode==='signup'&&!result.data.session)setMessage('Check your email to confirm your account, then come back here to sign in.');
- }catch(e){setError(e.message||'Could not sign in. Please try again.');}finally{setBusy(false);}}
- return <main className="auth-shell"><section className="auth-story"><a className="brand" href="/"><span className="brand-mark"><img src={iftLogo} alt="IFT"/></span><span>Instant Financial<br/><b>Tracker</b></span></a><div><p className="eyebrow">A LITTLE MORE CLARITY</p><h1>My money,<br/><em>simply.</em></h1><p>Less keeping track.<br/>More feeling in control.</p><div className="auth-orbit" aria-hidden="true">✳</div></div><small>Made for your everyday.</small></section><section className="auth-main"><div className="auth-card"><span className="auth-greeting">Welcome to your money space</span><h2>{mode==='login'?'Good to see you.':'A fresh start.'}</h2><p className="muted">{mode==='login'?'Sign in to pick up where you left off.':'One account. All your money in one place.'}</p><div className="auth-tabs"><button className={mode==='login'?'active':''} onClick={()=>{setMode('login');setError('');setMessage('');}}>Sign in</button><button className={mode==='signup'?'active':''} onClick={()=>{setMode('signup');setError('');setMessage('');}}>Create account</button></div>{error&&<div className="alert" role="alert">{error}</div>}{message&&<div className="success" role="status">{message}</div>}<form onSubmit={submit}><label>Email<input type="email" name="email" required autoComplete="email" placeholder="you@example.com"/></label><label>Password<input type="password" name="password" required minLength={mode==='signup'?8:1} autoComplete={mode==='signup'?'new-password':'current-password'} placeholder={mode==='signup'?'At least 8 characters':'Your password'}/></label><button className="primary full-width" disabled={busy}>{busy?'Please wait…':mode==='login'?'Sign in':'Create account'}</button></form><a className="demo-link" href="/?demo=1">Take a look around the demo</a><div className="privacy-note"><Icon name="lock"/><span>Your data belongs to you.<br/>Private, and synced across your devices.</span></div></div><span className="auth-bottom">Simple by design. Personal by nature.</span></section></main>;
-}
+function Auth(props){return <WelcomeAuth db={db} {...props}/>;}
 
 class AppBoundary extends React.Component {
  constructor(props){super(props);this.state={failed:false};}

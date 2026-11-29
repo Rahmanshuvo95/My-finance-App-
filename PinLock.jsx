@@ -1,7 +1,7 @@
 import React,{createContext,useContext,useEffect,useRef,useState} from 'react';
 import {createIdleLock,IDLE_MS} from './idle-lock.js';
 import {setPinToken} from './pin-session.js';
-import logo from './ift-logo.png';
+import {EntryScreen,EntryAvatar} from './EntryScreens.jsx';
 import './pin-lock.css';
 
 const LockContext=createContext(null);
@@ -96,14 +96,23 @@ export function PinGate({db,demo,children}){
  const context={enabled:!!gate?.enabled,configure,lock,demo};
  if(demo)return <LockContext.Provider value={context}>{children}</LockContext.Provider>;
  if(identity===undefined||uid&&!gate)return <Screen><h1>Checking app security</h1><p>{problem||'Opening your private money space…'}</p>{problem&&<><button className="primary" onClick={()=>uid?refresh():location.reload()}>Try again</button><button className="secondary" onClick={()=>db.auth.signOut()}>Sign out</button></>}</Screen>;
- if(uid&&gate?.locked)return <LockContext.Provider value={context}><Screen><h1>{reset?'Reset app PIN':'Your money is locked'}</h1><p>{reset?'Verify your account password to choose a new PIN.':'Enter your six-digit PIN to continue.'}</p>{reset?<PinSettings recovery/>:<PinEntry busy={busy} onSubmit={unlock}/>} {problem&&<p className="alert" role="alert">{problem}</p>}<button type="button" className="text-button" onClick={()=>{setReset(!reset);setProblem('');}}>{reset?'Back to PIN':'Forgot PIN? Use account password'}</button><button type="button" className="text-button" onClick={()=>db.auth.signOut()}>Sign out</button><small>Locked after 15 minutes without activity.</small></Screen></LockContext.Provider>;
+ if(uid&&gate?.locked){
+  const metadata=identity.user.user_metadata||{},name=String(metadata.full_name||metadata.display_name||metadata.name||'').trim(),first=name.split(/\s+/)[0];
+  return <LockContext.Provider value={context}><Screen error={!!problem}><EntryAvatar name={name}/><h1>{reset?'Reset app PIN':first?'Welcome back, '+first:'Welcome back'}</h1><p className="entry-pin-subtitle">{reset?'Verify your account password to choose a new PIN.':'Your private money space, just a PIN away.'}</p>{reset?<div className="entry-recovery"><PinSettings recovery/></div>:<PinEntry busy={busy} onSubmit={unlock}/>} {problem&&<p className="entry-message alert" role="alert">{problem}</p>}<div className="entry-pin-actions"><button type="button" className="entry-text-button" onClick={()=>{setReset(!reset);setProblem('');}}>{reset?'Back to PIN':'Use account password'}</button><button type="button" className="entry-text-button" onClick={()=>db.auth.signOut()}>Sign out</button></div><small className="entry-pin-note">Locked after 15 minutes without activity.</small></Screen></LockContext.Provider>;
+ }
  return <LockContext.Provider value={context}>{children}</LockContext.Provider>;
 }
-function Screen({children}){return <main className="pin-screen"><section className="pin-card"><img src={logo} alt="IFT" className="pin-logo"/>{children}</section></main>;}
+function Screen({children,error=false}){return <EntryScreen kind="pin" className={error?'entry-pin-error':''}>{children}</EntryScreen>;}
 function PinEntry({busy,onSubmit}){
- const [pin,setPin]=useState('');
- return <form onSubmit={event=>{event.preventDefault();if(!busy&&/^[0-9]{6}$/.test(pin)){onSubmit(pin);setPin('');}}}><label>PIN<input aria-label="PIN" type="password" inputMode="numeric" autoComplete="off" pattern="[0-9]{6}" maxLength={6} minLength={6} value={pin} onChange={e=>setPin(e.target.value.replace(/\D/g,''))} required/></label><button className="primary full-width" disabled={busy||pin.length!==6}>{busy?'Verifying…':'Unlock IFT'}</button></form>;
+ const [pin,setPin]=useState(''),submitting=useRef(false);
+ function changePin(value){
+  if(busy||submitting.current)return;
+  const next=value.replace(/\D/g,'').slice(0,6);setPin(next);
+  if(next.length===6){submitting.current=true;Promise.resolve(onSubmit(next)).finally(()=>{setPin('');submitting.current=false;});}
+ }
+ return <form className="entry-pin-form" onSubmit={event=>{event.preventDefault();if(pin.length===6)changePin(pin);}}><label className="entry-pin-label" htmlFor="entry-pin">Enter your PIN</label><div className="entry-pin-field"><div className="entry-pin-dots" aria-hidden="true">{Array.from({length:6},(_,i)=><span key={i} className={i<pin.length?'filled':''}/>)}</div><input id="entry-pin" aria-label="PIN" type="password" inputMode="none" autoComplete="off" pattern="[0-9]{6}" maxLength={6} minLength={6} value={pin} onChange={e=>changePin(e.target.value)} disabled={busy} required/></div><div className="entry-keypad" role="group" aria-label="PIN number keypad">{[1,2,3,4,5,6,7,8,9].map(n=><button key={n} type="button" aria-label={'Digit '+n} disabled={busy} onClick={()=>changePin(pin+String(n))}>{n}</button>)}<span/><button type="button" aria-label="Digit 0" disabled={busy} onClick={()=>changePin(pin+'0')}>0</button><button type="button" className="entry-backspace" aria-label="Delete last PIN digit" disabled={busy||!pin} onClick={()=>changePin(pin.slice(0,-1))}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M9 5h11v14H9L2 12Z"/><path d="m11 9 6 6m0-6-6 6"/></svg></button></div><p className="entry-pin-status" role="status" aria-live="polite">{busy?'Verifying…':'Unlocks automatically after six digits'}</p><button className="entry-visually-hidden" tabIndex={-1} disabled={busy||pin.length!==6}>Unlock IFT</button></form>;
 }
+
 export function PinSettings({recovery=false}){
  const lock=useContext(LockContext),[editing,setEditing]=useState(recovery),[disable,setDisable]=useState(false),[error,setError]=useState(''),[busy,setBusy]=useState(false),[notice,setNotice]=useState('');
  if(!lock)return null;
