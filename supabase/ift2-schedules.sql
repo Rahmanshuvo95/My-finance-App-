@@ -29,6 +29,13 @@ create or replace function ift_private.ift_guard_occurrence() returns trigger la
  return new;
 end $$;
 create trigger ift_guard_occurrence before insert or update on public.ift_occurrences for each row execute function ift_private.ift_guard_occurrence();
+create or replace function ift_private.ift_sync_paused_occurrences() returns trigger language plpgsql security invoker set search_path='' as $$begin
+ if new.kind in('recurring','emi') and new.status is distinct from old.status then
+  if new.status='paused' then update public.ift_occurrences set status='skipped',paused_by_rule=true where rule_id=new.id and user_id=new.user_id and status='pending' and occurrence_date>=(now() at time zone 'Asia/Dhaka')::date;
+  elsif new.status='active' then update public.ift_occurrences set status='pending',paused_by_rule=false where rule_id=new.id and user_id=new.user_id and status='skipped' and paused_by_rule and occurrence_date>=(now() at time zone 'Asia/Dhaka')::date;end if;
+ end if;return null;
+end $$;
+create trigger ift_sync_paused_occurrences after update on public.ift_items for each row execute function ift_private.ift_sync_paused_occurrences();
 create or replace function public.ift_materialize_occurrences(p_from date default (now() at time zone 'Asia/Dhaka')::date-90,p_to date default (now() at time zone 'Asia/Dhaka')::date+90) returns integer language plpgsql security invoker set search_path='' as $$declare added integer;begin
  if auth.uid() is null then raise exception 'Sign in first';end if;perform ift_private.pin_access();
  insert into public.ift_occurrences(user_id,rule_id,occurrence_date,snapshot)
@@ -71,7 +78,7 @@ begin
  return jsonb_build_object('ids',ids,'replayed',false);
 end $$;
 revoke all on function ift_private.ift_generate_pending_occurrences() from public,anon,authenticated;
-revoke all on function public.ift_materialize_occurrences(date,date),public.ift_confirm_occurrence(uuid,uuid,date),ift_private.ift_occurrence_dates(jsonb,date,date),ift_private.ift_guard_occurrence() from public,anon;
-grant execute on function public.ift_materialize_occurrences(date,date),public.ift_confirm_occurrence(uuid,uuid,date),ift_private.ift_occurrence_dates(jsonb,date,date),ift_private.ift_guard_occurrence() to authenticated;
+revoke all on function public.ift_materialize_occurrences(date,date),public.ift_confirm_occurrence(uuid,uuid,date),ift_private.ift_occurrence_dates(jsonb,date,date),ift_private.ift_guard_occurrence(),ift_private.ift_sync_paused_occurrences() from public,anon;
+grant execute on function public.ift_materialize_occurrences(date,date),public.ift_confirm_occurrence(uuid,uuid,date),ift_private.ift_occurrence_dates(jsonb,date,date),ift_private.ift_guard_occurrence(),ift_private.ift_sync_paused_occurrences() to authenticated;
 notify pgrst,'reload schema';
 commit;
