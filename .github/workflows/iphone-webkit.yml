@@ -12,6 +12,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: iphone-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 jobs:
   iphone-webkit:
     runs-on: ubuntu-24.04
@@ -30,6 +33,16 @@ jobs:
         env:
           IFT_TEST_PRODUCTION: '1'
         run: npm run build
+      - name: Check approved day and night appearance first
+        run: npx playwright test --config playwright.iphone.config.mjs --project local-iPhone-390 --grep 'Aurora and Midnight' --output design-test-results
+      - name: Preserve appearance previews
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: appearance-previews
+          path: design-test-results/
+          retention-days: 7
+          if-no-files-found: ignore
       - name: Test iPhone-size WebKit and live site
         run: npx playwright test --config playwright.iphone.config.mjs
       - name: Build isolated owner preview and verify no real-data connections
