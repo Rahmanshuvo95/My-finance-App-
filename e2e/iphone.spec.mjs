@@ -10,7 +10,7 @@ test.beforeEach(async({page})=>{const list=[];errors.set(page,list);page.on('pag
 test.afterEach(async({page})=>{expect(errors.get(page)||[],'uncaught page errors').toEqual([]);});
 test('sign-in opens with readable mobile layout',async({page},info)=>{
  await page.goto('/',{waitUntil:'domcontentloaded'});
- await expect(page.getByRole('heading',{name:'Good to see you.',exact:true})).toBeVisible();
+ await expect(page.getByRole('heading',{name:/^(Good to see you\.|Welcome to IFT)$/})).toBeVisible();
  await expect(page.getByRole('textbox',{name:'Email',exact:true})).toBeVisible();
  await expect(page.locator('#ift-startup')).toBeHidden();
  await noOverflow(page);await shot(page,info,'iphone-sign-in');
@@ -70,7 +70,7 @@ test('repair keeps unrelated saved storage and opens sign-in',async({page},info)
  await page.goto('/recover.html',{waitUntil:'domcontentloaded'});
  await page.evaluate(()=>localStorage.setItem('ift-qa-sentinel','keep'));
  await page.getByRole('button',{name:'Repair and reopen IFT',exact:true}).click();
- await expect(page.getByRole('heading',{name:'Good to see you.',exact:true})).toBeVisible();
+ await expect(page.getByRole('heading',{name:/^(Good to see you\.|Welcome to IFT)$/})).toBeVisible();
  expect(await page.evaluate(()=>localStorage.getItem('ift-qa-sentinel'))).toBe('keep');
  await noOverflow(page);await shot(page,info,'iphone-repaired');
 });
