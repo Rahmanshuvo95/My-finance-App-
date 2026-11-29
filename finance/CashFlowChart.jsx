@@ -23,7 +23,7 @@ export function CashFlowChart({transactions,month,today,quickAdd}){
  {point&&<g className="cash-flow-selection"><path d={'M'+x(index)+' 19V115'} stroke="var(--muted)" strokeDasharray="2 4" opacity=".4"/>{['income','expense'].map(key=><circle key={key} cx={x(index)} cy={y(point[key])} r="3.4" fill={'var(--cash-'+key+')'} stroke="var(--ift2-surface)" strokeWidth="1.5"/>)}</g>}
  {labels.map(i=><text key={i} x={x(i)} y="131" textAnchor="middle">{flow.points[i].day} {new Date(flow.points[i].date+'T12:00:00').toLocaleDateString('en-GB',{month:'short'})}</text>)}
  </svg>
- <div className="cash-flow-readout" aria-live="polite"><span>{point?.day} {new Date((point?.date||month+'-01')+'T12:00:00').toLocaleDateString('en-GB',{month:'short'})}</span><b className="income-value">{money((point?.income||0)/100)}</b><b className="expense-value">{money((point?.expense||0)/100)}</b></div>
+ <div className="cash-flow-readout" aria-live="polite"><span>{point?.day} {new Date((point?.date||month+'-01')+'T12:00:00').toLocaleDateString('en-GB',{month:'short'})}</span><b className="income-value"><span className="sr-only">Income: </span>{money((point?.income||0)/100)}</b><b className="expense-value"><span className="sr-only">Expense: </span>{money((point?.expense||0)/100)}</b></div>
  <input className="cash-flow-slider" type="range" min="1" max={Math.max(1,flow.points.length)} value={index+1} aria-label="Cash flow day" aria-valuetext={point?.date} onChange={e=>pick(Number(e.target.value)-1)}/>
  </>}
  </section>;
