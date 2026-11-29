@@ -4,6 +4,14 @@
 
 ## Feature matrix
 
+### Approved Aurora / Midnight appearance
+
+The owner selected concept B for the day appearance and concept C for night. `aurora.css` applies cyan/periwinkle glass by day and navy/emerald glass at night across the app. The profile menu can switch appearances directly; the existing Light/Dark settings and saved preference remain available.
+
+Home now puts the spending/income category donut and real Financial Health ring directly below available funds, followed by monthly totals and an interactive recorded Cash Flow chart. The chart uses cumulative posted income and expenses, excludes transfers and plans, and applies linked refunds consistently with the ledger. A date slider and tap selection expose actual recorded values; privacy mode removes the numerical chart. This is separate from the estimated Cash Flow Forecast tool.
+
+The Add transaction menu is embedded in the chart header on Home so it cannot cover the graph. A direct Paste SMS shortcut opens the existing local review flow. Preview-only sample transaction dates are spread within the current month, preserving all sample balances and totals; no real ledger dates are changed. Production schema and release gating are unchanged. Unit checks include chart-to-ledger reconciliation and refund/date edge cases; the mobile browser suite checks both appearances, persistence, chart selection, privacy and Add/SMS entry points.
+
 | Feature | Implementation | Boundary |
 | --- | --- | --- |
 | Liquid glass UI | Compact Home, Accounts and Activity, blue/white glass, dark mode, safe areas, original account logos | Web UI inspired by the supplied reference |
