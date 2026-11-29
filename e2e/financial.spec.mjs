@@ -15,7 +15,7 @@ test('Aurora and Midnight profile menu closes outside on touch and click while i
  await menu.locator('.profile-menu-identity').click();await expect(menu).toBeVisible();
  const box=await heading.boundingBox();await page.touchscreen.tap(box.x+3,box.y+box.height/2);
  await expect(menu).toHaveCount(0);await expect(trigger).toHaveAttribute('aria-expanded','false');
- await trigger.click();await expect(menu).toBeVisible();await heading.click({position:{x:3,y:3}});await expect(menu).toHaveCount(0);
+ await trigger.click();await expect(menu).toBeVisible();await page.mouse.click(box.x+3,box.y+box.height/2);await expect(menu).toHaveCount(0);
  await trigger.click();await expect(menu).toBeVisible();await page.keyboard.press('Escape');await expect(menu).toHaveCount(0);await expect(trigger).toBeFocused();
  await trigger.click();await menu.getByRole('button',{name:'Use Midnight mode',exact:true}).click();await expect(menu).toHaveCount(0);await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
  await trigger.click();await expect(menu).toBeVisible();await nav(page).getByRole('button',{name:'Accounts',exact:true}).click();await expect(menu).toHaveCount(0);await expect(page.locator('main.main')).toHaveAttribute('data-view','accounts');
