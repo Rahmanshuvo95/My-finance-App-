@@ -31,7 +31,7 @@ jobs:
         run: npm test
       - name: Build production application
         env:
-          IFT_TEST_PRODUCTION: '1'
+          VERCEL_ENV: production
         run: npm run build
       - name: Check approved day and night appearance first
         run: npx playwright test --config playwright.iphone.config.mjs --project local-iPhone-390 --grep 'Aurora and Midnight' --output design-test-results
