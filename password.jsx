@@ -5,8 +5,7 @@ import {supabaseUrl,supabaseKey} from './config.js';
 import {EntryScreen} from './EntryScreens.jsx';
 import {recoveryLocation,passwordValidation,forgetSavedSignIn} from './password-recovery.js';
 import logo from './ift-logo.png';
-import './style.css';
-import './aurora.css';
+import './password-page.css';
 
 // Recovery uses an isolated, in-memory Auth client. It never mounts the ledger,
 // requests financial records, or replaces the normal app's saved sign-in.

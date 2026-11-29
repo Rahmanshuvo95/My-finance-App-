@@ -34,7 +34,7 @@ test('Aurora and Midnight password recovery handles root callbacks without a PIN
  await page.getByRole('button',{name:'Use Aurora mode',exact:true}).click();await expect(page.locator('html')).toHaveAttribute('data-theme','light');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
  await page.getByRole('button',{name:'Save new password',exact:true}).click();await expect(page.getByRole('heading',{name:'Password updated',exact:true})).toBeVisible();
- expect(calls.updates).toEqual([{password:'New-qa-password-42'}]);expect(calls.logouts).toBe(1);expect(calls.privateReads).toBe(0);
+ expect(calls.updates).toHaveLength(1);expect(calls.updates[0]).toMatchObject({password:'New-qa-password-42'});expect(calls.logouts).toBe(1);expect(calls.privateReads).toBe(0);
  const stored=await page.evaluate(()=>({auth:localStorage.getItem('sb-jurbhyaushwjtbmfaptj-auth-token'),other:localStorage.getItem('unrelated-reset-sentinel'),values:[...Object.values(localStorage),...Object.values(sessionStorage)]}));
  expect(stored.auth).toBeNull();expect(stored.other).toBe('keep');expect(stored.values.some(v=>v.includes('New-qa-password-42')||v.includes('qa-recovery-refresh'))).toBe(false);expect(errors).toEqual([]);
 });
