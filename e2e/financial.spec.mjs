@@ -9,6 +9,18 @@ async function settled(page){await page.waitForFunction(()=>!document.getAnimati
 const today=()=>{const p=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Dhaka',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());return ['year','month','day'].map(k=>p.find(x=>x.type===k).value).join('-');};
 test.beforeEach(async({page},info)=>{test.skip(info.project.name.startsWith('live'),'Financial intelligence changes are exercised with synthetic local preview data before production approval.');const errors=[];page.on('pageerror',e=>errors.push(e.message));page.__iftErrors=errors;await page.goto('/?demo=1');await expect(page.locator('.net-card h2')).toContainText('106,900.00');});
 test.afterEach(async({page})=>{expect(page.__iftErrors||[]).toEqual([]);});
+test('Aurora and Midnight profile menu closes outside on touch and click while inside actions work',async({page})=>{
+ const trigger=page.getByRole('button',{name:'Open profile menu',exact:true}),menu=page.locator('.profile-menu'),heading=page.locator('.page-header h1');
+ await trigger.click();await expect(menu).toBeVisible();await expect(trigger).toHaveAttribute('aria-expanded','true');
+ await menu.locator('.profile-menu-identity').click();await expect(menu).toBeVisible();
+ const box=await heading.boundingBox();await page.touchscreen.tap(box.x+3,box.y+box.height/2);
+ await expect(menu).toHaveCount(0);await expect(trigger).toHaveAttribute('aria-expanded','false');
+ await trigger.click();await expect(menu).toBeVisible();await page.mouse.click(box.x+3,box.y+box.height/2);await expect(menu).toHaveCount(0);
+ await trigger.click();await expect(menu).toBeVisible();await page.keyboard.press('Escape');await expect(menu).toHaveCount(0);await expect(trigger).toBeFocused();
+ await trigger.click();await menu.getByRole('button',{name:'Use Midnight mode',exact:true}).click();await expect(menu).toHaveCount(0);await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
+ await trigger.click();await expect(menu).toBeVisible();await nav(page).getByRole('button',{name:'Accounts',exact:true}).click();await expect(menu).toHaveCount(0);await expect(page.locator('main.main')).toHaveAttribute('data-view','accounts');
+ await trigger.click();await menu.getByRole('button',{name:'App Settings',exact:false}).click();await expect(menu).toHaveCount(0);await expect(page.locator('main.main')).toHaveAttribute('data-view','settings');
+});
 test('compact reference layout and privacy work across all three pages',async({page},info)=>{
  await expect(page.getByRole('button',{name:/^Safe to Spend/})).toBeVisible();await page.getByRole('button',{name:/^Safe to Spend/}).click();await expect(sheet(page).getByRole('heading',{name:'Safe to Spend',exact:true})).toBeVisible();await expect(sheet(page)).toContainText('Emergency savings already excluded');await close(page);
  await settled(page);await page.screenshot({path:info.outputPath('ift2-home.png'),animations:'disabled'});await page.getByRole('button',{name:'Hide balances',exact:true}).click();await expect(page.locator('.net-card h2')).toHaveText('••••');await page.reload();await expect(page.locator('.net-card h2')).toHaveText('••••');
