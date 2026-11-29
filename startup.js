@@ -1,3 +1,4 @@
+import {recoveryLocation} from './password-recovery.js';
 const screen=document.getElementById('ift-startup');
 const title=document.getElementById('ift-startup-title');
 const detail=document.getElementById('ift-startup-detail');
@@ -14,7 +15,7 @@ if('serviceWorker' in navigator&&import.meta.env.PROD){
  window.addEventListener('online',register);
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')register();});
 }
-import('./main.jsx').catch(()=>{
+if(recoveryLocation(location.href).recovery||recoveryLocation(location.href).error){location.replace('/password.html'+location.hash);}else import('./main.jsx').catch(()=>{
  if(ready)return;
  clearTimeout(slow);
  title.textContent='IFT could not finish loading';
