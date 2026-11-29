@@ -28,9 +28,13 @@ jobs:
       - name: Accounting and PWA tests
         run: npm test
       - name: Build production application
+        env:
+          IFT_TEST_PRODUCTION: '1'
         run: npm run build
       - name: Test iPhone-size WebKit and live site
         run: npx playwright test --config playwright.iphone.config.mjs
+      - name: Build isolated owner preview and verify no real-data connections
+        run: npm run build && IFT_PREVIEW_QA=1 npx playwright test --config playwright.iphone.config.mjs --project local-iPhone-390 --grep 'preview starts with'
       - name: Preserve test report and screenshots
         if: always()
         uses: actions/upload-artifact@v4

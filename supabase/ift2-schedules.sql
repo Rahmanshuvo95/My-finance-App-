@@ -23,6 +23,7 @@ create or replace function ift_private.ift_guard_occurrence() returns trigger la
   new.snapshot:=plan.data||jsonb_build_object('kind',plan.kind);new.status:='pending';new.transaction_id:=null;
  else
   if new.rule_id<>old.rule_id or new.user_id<>old.user_id or new.occurrence_date<>old.occurrence_date or new.snapshot<>old.snapshot then raise exception 'Occurrence identity is immutable';end if;
+  if old.status='completed' and (new.status<>'completed' or new.transaction_id is distinct from old.transaction_id) and coalesce(current_setting('ift.verified_reset',true),'')<>'yes' and coalesce(current_setting('ift.deleting_transaction',true),'')<>old.transaction_id::text then raise exception 'Confirmed occurrences cannot be rewound and posted again';end if;
  end if;
  if new.transaction_id is not null and not exists(select 1 from public.transactions where id=new.transaction_id and user_id=new.user_id) then raise exception 'Choose your own posted transaction';end if;
  if new.status='completed' and new.transaction_id is null then raise exception 'A completed occurrence requires a confirmed ledger transaction';end if;

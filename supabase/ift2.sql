@@ -113,6 +113,7 @@ begin
  if tg_op='INSERT' then new.created_at:=now();end if;
  if new.amount<=0 or new.amount in('NaN'::numeric,'Infinity'::numeric,'-Infinity'::numeric) or new.amount>999999999999.99 or round(new.amount,2)<>new.amount then raise exception 'Use a positive amount with two decimal places';end if;
  if length(coalesce(new.note,''))>900 or length(coalesce(new.category,''))>100 then raise exception 'Transaction details are too long';end if;
+ new.external_reference:=nullif(upper(trim(new.external_reference)),'');new.reference_source:=nullif(lower(trim(new.reference_source)),'');
  if new.reliable_reference and (length(coalesce(new.external_reference,'')) not between 5 and 64 or new.reference_source not in('bkash','nagad','rocket','city','sebl')) then raise exception 'A reliable reference needs a reviewed provider and transaction ID';end if;
  if exists(select 1 from public.accounts where user_id=new.user_id and id in(new.account_id,new.transfer_account_id) and type in('loan','receivable')) then
   meta:=ift_private.ift_loan_meta(new.note);
@@ -148,11 +149,12 @@ begin
  return new;
 end $$;
 create trigger ift_guard_ledger before insert or update on public.transactions for each row execute function ift_private.ift_guard_ledger();
-create or replace function ift_private.ift_unlink_deleted_tx() returns trigger language plpgsql security invoker set search_path='' as $$begin
+create or replace function ift_private.ift_unlink_deleted_tx() returns trigger language plpgsql security invoker set search_path='' as $$declare previous_context text:=current_setting('ift.deleting_transaction',true);begin
  if current_setting('ift.verified_reset',true)='yes' then return old;end if;
+ perform set_config('ift.deleting_transaction',old.id::text,true);
  update public.ift_occurrences set status='skipped',transaction_id=null where user_id=old.user_id and transaction_id=old.id;
  if old.goal_id is not null then update public.ift_items set data=jsonb_set(data,'{allocated_amount}',to_jsonb(greatest(0,coalesce(ift_private.ift_amount(data,'allocated_amount',true),0)-old.amount))) where user_id=old.user_id and id=old.goal_id and kind='goal';end if;
- return old;
+ perform set_config('ift.deleting_transaction',coalesce(previous_context,''),true);return old;
 end $$;
 create trigger ift_unlink_deleted_tx before delete on public.transactions for each row execute function ift_private.ift_unlink_deleted_tx();
 
