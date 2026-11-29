@@ -14,7 +14,9 @@ A plain, iOS-inspired personal finance PWA built with React, Vite and Supabase. 
 ## Run
 
 Use Node 22.12 or newer. Run `npm install`, `npm test`, then `npm run dev`.
-Run `npm run build` for production; Vercel detects Vite automatically.
+On the IFT 2 feature branch, `npm run build` creates an isolated sample-data preview, including at `/`. It does not connect to real financial data. Vercel detects Vite automatically.
+
+IFT 2 release instructions, calculation rules and feature status: [docs/ift2-release.md](docs/ift2-release.md). After owner approval, a verified financial backup and database migrations, Vercel's `production` build target enables real authentication. Preview and local builds stay isolated. For an approved deployment outside Vercel, set `IFT_PRODUCTION_RELEASE=1` explicitly.
 
 ## Supabase
 

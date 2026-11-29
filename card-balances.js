@@ -13,7 +13,7 @@ export function fundSummary(accounts, values) {
   let otherDebt = 0;
   for (const account of accounts) {
     const balance = cents(values[account.id] || 0);
-    if (['cash', 'bank', 'mobile_banking'].includes(account.type)) available += Math.max(balance, 0);
+    if (['cash', 'bank', 'mobile_banking'].includes(account.type)) available += balance;
     if (account.type === 'credit_card') cards += Math.max(-balance, 0);
     else otherDebt += Math.max(-balance, 0);
   }

@@ -14,6 +14,7 @@ export function PinGate({db,demo,children}){
  const [identity,setIdentity]=useState(undefined),[gate,setGate]=useState(null),[problem,setProblem]=useState(''),[reset,setReset]=useState(false),[busy,setBusy]=useState(false);
  const uid=identity?.user.id;
  const grantRef=useRef(null),lastActivity=useRef(Date.now()),renewTimer=useRef(null),renewing=useRef(false),lastRenew=useRef(0),generation=useRef(0);
+ const channelRef=useRef(null);
  const identityRef=useRef(identity);identityRef.current=identity;
  const gateRef=useRef(gate);gateRef.current=gate;
  useEffect(()=>{
@@ -38,26 +39,28 @@ export function PinGate({db,demo,children}){
   catch{if(request===generation.current){setPinToken('');grantRef.current=null;setProblem('Connect to the internet to verify app lock. Your records are unchanged.');}}
  }
  useEffect(()=>{setReset(false);setGate(null);setProblem('');setPinToken('');grantRef.current=null;if(uid)refresh();else generation.current++;},[uid]);
- function lock(){
+ function lock(remote=false){
   if(!gateRef.current?.enabled||gateRef.current.locked)return;
   const retiringToken=grantRef.current?.token;
+  gateRef.current={enabled:true,locked:true};
+  if(remote!==true){const message={type:'manual-lock',user_id:uid,time:Date.now()};try{if(channelRef.current)channelRef.current.postMessage(message);else localStorage.setItem('ift-pin-lock-event',JSON.stringify(message));}catch{}}
   generation.current++;clearTimeout(renewTimer.current);
   setPinToken('');grantRef.current=null;if(uid)saveGrant(uid,null);
   setGate({enabled:true,locked:true});setReset(false);setProblem('');
   Promise.resolve(db.rpc('ift_pin_lock_grant',{p_token:retiringToken||''})).catch(()=>{});
  }
- useEffect(()=>{if(demo)return;const expired=()=>lock();window.addEventListener('ift:pin-expired',expired);return()=>window.removeEventListener('ift:pin-expired',expired);},[uid,demo]);
+ useEffect(()=>{if(demo)return;const expired=()=>lock(true);window.addEventListener('ift:pin-expired',expired);return()=>window.removeEventListener('ift:pin-expired',expired);},[uid,demo]);
  useEffect(()=>{
   if(demo||!uid||!gate?.enabled||gate.locked||!gate.token)return;
   async function renew(){
    clearTimeout(renewTimer.current);
    if(renewing.current||!navigator.onLine||!grantRef.current)return;
    renewing.current=true;lastRenew.current=Date.now();
-   try{const {data,error}=await db.rpc('ift_pin_touch');if(!grantRef.current)return;if(data?.error==='locked'){lock();return;}
+   try{const {data,error}=await db.rpc('ift_pin_touch');if(!grantRef.current)return;if(data?.error==='locked'){lock(true);return;}
     if(!error&&data?.expires_at){grantRef.current={...grantRef.current,expires_at:data.expires_at,lastActivity:lastActivity.current};saveGrant(uid,grantRef.current);}
    }catch{}finally{renewing.current=false;}
   }
-  const clock=createIdleLock({lastActivity:lastActivity.current,onLock:lock,onActivity:time=>{
+  const clock=createIdleLock({lastActivity:lastActivity.current,onLock:()=>lock(true),onActivity:time=>{
    lastActivity.current=time;if(grantRef.current){grantRef.current.lastActivity=time;saveGrant(uid,grantRef.current);}
    clearTimeout(renewTimer.current);if(Date.now()-lastRenew.current>=30000)renew();else renewTimer.current=setTimeout(renew,1000);
   }});
@@ -68,10 +71,17 @@ export function PinGate({db,demo,children}){
   document.addEventListener('visibilitychange',visible);window.addEventListener('pageshow',resume);
   return()=>{clock.dispose();clearTimeout(renewTimer.current);for(const event of ['pointerdown','keydown','touchstart','scroll'])document.removeEventListener(event,activity,true);document.removeEventListener('visibilitychange',visible);window.removeEventListener('pageshow',resume);};
  },[uid,demo,gate?.enabled,gate?.locked,gate?.token]);
+ useEffect(()=>{
+  if(demo||!uid)return;
+  const receive=message=>{if(message?.type==='manual-lock'&&message.user_id===uid)lock(true);};
+  let channel;try{if(typeof BroadcastChannel!=='undefined'){channel=new BroadcastChannel('ift-pin-lock');channelRef.current=channel;channel.onmessage=e=>receive(e.data);}}catch{}
+  const storage=e=>{if(e.key==='ift-pin-lock-event')try{receive(JSON.parse(e.newValue));}catch{}};
+  window.addEventListener('storage',storage);return()=>{window.removeEventListener('storage',storage);channel?.close();if(channelRef.current===channel)channelRef.current=null;};
+ },[uid,demo]);
  async function unlock(pin){
-  const unlockingUid=identityRef.current?.user.id;
+  const unlockingUid=identityRef.current?.user.id,unlockingGeneration=generation.current;
   setBusy(true);setProblem('');
-  try{const {data,error}=await db.rpc('ift_pin_unlock',{p_pin:pin});if(error)throw error;if(identityRef.current?.user.id===unlockingUid)apply(data);}
+  try{const {data,error}=await db.rpc('ift_pin_unlock',{p_pin:pin});if(error)throw error;if(identityRef.current?.user.id===unlockingUid&&generation.current===unlockingGeneration)apply(data);}
   catch(error){setProblem(error.message?.includes('IFT_PIN_LOCKED')?'Enter your PIN to continue.':error.message||'Could not unlock. Check your connection.');}
   finally{setBusy(false);}
  }

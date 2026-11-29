@@ -2,12 +2,13 @@ import {defineConfig,devices} from '@playwright/test';
 const phone=devices['iPhone 13'];
 export default defineConfig({
  testDir:'./e2e',
- testMatch:['iphone.spec.mjs','pin.spec.mjs','motion.spec.mjs'],
+ testMatch:['iphone.spec.mjs','pin.spec.mjs','motion.spec.mjs','financial.spec.mjs','preview.spec.mjs'],
  timeout:120000,
  expect:{timeout:30000},
  workers:2,
  retries:0,
- reporter:[['list'],['html',{open:'never'}]],
+ outputDir:process.env.IFT_PREVIEW_QA==='1'?'preview-test-results':'test-results',
+ reporter:[['list'],['html',{open:'never',outputFolder:process.env.IFT_PREVIEW_QA==='1'?'preview-report':'playwright-report'}]],
  use:{...phone,browserName:'webkit',locale:'en-GB',timezoneId:'Asia/Dhaka',serviceWorkers:'allow',actionTimeout:15000,trace:'retain-on-failure',screenshot:'only-on-failure'},
  projects:[
   {name:'local-iPhone-390',use:{baseURL:'http://127.0.0.1:4173',viewport:{width:390,height:844},screen:{width:390,height:844}}},

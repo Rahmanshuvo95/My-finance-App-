@@ -12,9 +12,13 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: iphone-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 jobs:
   iphone-webkit:
     runs-on: ubuntu-24.04
+    container: mcr.microsoft.com/playwright:v1.56.1-noble
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -23,14 +27,26 @@ jobs:
           node-version: 22
       - name: Install application and test dependencies
         run: npm install --no-save --package-lock=false @playwright/test@1.56.1
-      - name: Install Safari engine dependencies
-        run: npx playwright install --with-deps webkit chromium
       - name: Accounting and PWA tests
         run: npm test
       - name: Build production application
+        env:
+          VERCEL_ENV: production
         run: npm run build
+      - name: Check approved day and night appearance first
+        run: npx playwright test --config playwright.iphone.config.mjs --project local-iPhone-390 --grep 'Aurora and Midnight' --output design-test-results
+      - name: Preserve appearance previews
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: appearance-previews
+          path: design-test-results/
+          retention-days: 7
+          if-no-files-found: ignore
       - name: Test iPhone-size WebKit and live site
         run: npx playwright test --config playwright.iphone.config.mjs
+      - name: Build isolated owner preview and verify no real-data connections
+        run: npm run build && IFT_PREVIEW_QA=1 npx playwright test --config playwright.iphone.config.mjs --project local-iPhone-390 --grep 'preview starts with'
       - name: Preserve test report and screenshots
         if: always()
         uses: actions/upload-artifact@v4
@@ -39,4 +55,6 @@ jobs:
           path: |
             playwright-report/
             test-results/
+            preview-report/
+            preview-test-results/
           retention-days: 7
