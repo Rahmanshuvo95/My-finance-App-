@@ -3,3 +3,5 @@ const engine=createSoundEngine({makeContext:()=>{const Audio=window.AudioContext
 export const primeSound=()=>engine.prime();
 export const setSoundEnabled=value=>engine.setEnabled(value);
 export const playSound=(kind='tap')=>engine.play(kind);
+
+export const setSoundOptions=options=>engine.setOptions(options);
