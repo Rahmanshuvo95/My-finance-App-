@@ -52,3 +52,14 @@ button:active:not(:disabled){transform:scale(.97);transition-duration:.08s}
  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
  ::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}
 }
+
+/* Soothing liquid motion: preserve responsive inputs and reduced-motion support. */
+@media(prefers-reduced-motion:no-preference){
+ .main{animation-duration:.46s}
+ ::view-transition-group(ift-page),::view-transition-old(ift-page),::view-transition-new(ift-page){animation-duration:.46s}
+ .dialog{animation-duration:.46s}
+ .dialog.closing,.dialog.closing::backdrop{animation-duration:.32s}
+ .dialog-body form,.transaction-choices,.finance-sheet-content{animation:ift-form-in .38s var(--ift-spring) both}
+ .profile-menu,.account-picker-menu,.quick-add-menu:not([hidden]){animation-duration:.34s}
+ button:active:not(:disabled){transform:scale(.965);filter:brightness(.98)}
+}
