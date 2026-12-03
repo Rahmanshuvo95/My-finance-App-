@@ -1,0 +1,18 @@
+.ift-success-dialog{position:fixed;inset:0;margin:auto;width:min(320px,calc(100% - 40px));max-width:100%;border:1px solid #ffffffc9;border-radius:36px;padding:0;color:#1f2f42;background:linear-gradient(145deg,#ffffffed,#e8edf6b8);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);box-shadow:0 20px 64px #172b4938,inset 0 1px 3px #fff;animation:ift-receipt-in .48s cubic-bezier(.22,1,.36,1) both;overflow:hidden}
+.ift-success-dialog[data-theme=dark]{color:#f3f6fa;background:linear-gradient(145deg,#3b485de8,#192334e8);border-color:#b9c9df45;box-shadow:0 20px 64px #0007,inset 0 1px 3px #ffffff26}
+.ift-success-dialog::backdrop{background:#15294532;backdrop-filter:blur(5px);animation:ift-receipt-fade .32s ease both}
+.ift-success-body{text-align:center;padding:30px 22px 22px;display:grid;justify-items:center;gap:10px}
+.ift-success-orb{width:78px;height:78px;margin:0 auto 5px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 30% 20%,#fff,color-mix(in srgb,var(--receipt-accent),#fff 65%));box-shadow:0 7px 24px color-mix(in srgb,var(--receipt-accent),transparent 65%),inset 0 1px 3px white;animation:ift-receipt-orb .55s cubic-bezier(.22,1,.36,1) both}
+.ift-success-orb svg{width:43px;height:43px;stroke:var(--receipt-accent);stroke-width:4;stroke-linecap:round;stroke-linejoin:round;fill:none;stroke-dasharray:45;animation:ift-receipt-check .4s .13s ease both}
+.ift-success-body strong{font-size:18px;font-weight:650}
+.ift-success-amount{font-size:32px;font-weight:650;letter-spacing:-.045em;font-variant-numeric:tabular-nums}
+.ift-success-body small{font-size:13px;opacity:.76}
+.ift-success-dismiss{border:0;background:transparent;color:inherit;opacity:.7;font-size:13px;padding:8px 20px;min-height:44px;border-radius:20px}
+.ift-success-dialog.ift-success-closing{animation:ift-receipt-out .27s ease both}
+.ift-success-dialog.ift-success-closing::backdrop{animation:ift-receipt-fade .27s ease reverse both}
+@keyframes ift-receipt-in{from{opacity:0;transform:translateY(16px) scale(.88)}to{opacity:1;transform:none}}
+@keyframes ift-receipt-out{to{opacity:0;transform:translateY(9px) scale(.96)}}
+@keyframes ift-receipt-orb{0%{transform:scale(.65)}72%{transform:scale(1.07)}100%{transform:scale(1)}}
+@keyframes ift-receipt-check{from{stroke-dashoffset:45}to{stroke-dashoffset:0}}
+@keyframes ift-receipt-fade{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.ift-success-dialog,.ift-success-dialog::backdrop,.ift-success-orb,.ift-success-orb svg{animation:none!important}}

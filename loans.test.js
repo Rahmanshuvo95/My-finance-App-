@@ -39,3 +39,19 @@ test('assign existing balances to people without double counting cash or loans',
   assert.throws(()=>loanPayload(form(id,'allocate',5000,'Karim'),a,[entry],{},null));
  }
 });
+
+test('approved complete loan and spending flow preserves income and expense',()=>{
+ const a=[{id:'cash',type:'cash',opening_balance:20000},{id:'bank',type:'bank',opening_balance:0},accounts[1],accounts[2]];
+ const date='2026-11-22';let rows=[{id:'salary',type:'income',account_id:'cash',amount:51000,transaction_date:date}];
+ const add=(id,action,amount)=>{rows.push({...loanPayload(form(id,action,amount),a,rows,balances(a,rows)),id:'row-'+rows.length});};
+ add('p','borrow',50000);
+ rows.push({id:'spend',type:'expense',account_id:'cash',amount:30000,transaction_date:date});
+ add('r','lend',20000);add('p','repay',10000);add('r','collect',5000);
+ rows.push({id:'move',type:'transfer',account_id:'cash',transfer_account_id:'bank',amount:6000,transaction_date:date});
+ const v=balances(a,rows);
+ assert.deepEqual(v,{cash:60000,bank:6000,r:15000,p:-40000});
+ assert.equal(fundSummary(a,v).available,66000);
+ assert.deepEqual(totals(rows,'2026-11'),{income:51000,expense:30000});
+ const undone=balances(a,rows.filter(t=>t.id!=='move'));
+ assert.deepEqual(undone,{cash:66000,bank:0,r:15000,p:-40000});
+});

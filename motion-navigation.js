@@ -1,4 +1,4 @@
-export const SHEET_CLOSE_MS=240;
+export const SHEET_CLOSE_MS=320;
 export const reduceMotion=()=>globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches===true;
 export function createPageNavigation({document:doc,commit,scroll=()=>{},reduced=reduceMotion,initial='home'}){
  let current=initial,active,version=0,disposed=false,mode='fallback';

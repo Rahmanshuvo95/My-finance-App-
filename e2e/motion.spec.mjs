@@ -40,7 +40,7 @@ test('every saved transaction chimes once; rejected input and mute stay quiet',a
   if(type==='Expense')await page.screenshot({path:info.outputPath('ios-transaction-sheet.png'),fullPage:true});
   await dialog.getByRole('button',{name:'Save '+type.toLowerCase(),exact:true}).click();await expect(dialog).toBeHidden();await expect.poll(()=>successCount(page)).toBe(before+1);
  }
- await settings(page);const toggle=page.getByRole('switch');await toggle.click();await expect(toggle).toHaveAttribute('aria-checked','false');
+ await settings(page);const toggle=page.getByRole('switch',{name:'Interface sounds',exact:true});await toggle.click();await expect(toggle).toHaveAttribute('aria-checked','false');
  await view(page,'Home');const count=await successCount(page);await page.getByRole('button',{name:'Add a transaction',exact:true}).click();await page.getByRole('menuitem',{name:'Expense',exact:true}).click();
  const dialog=page.getByRole('dialog',{name:'New expense',exact:true});await dialog.getByLabel('Amount (BDT)',{exact:true}).fill('1');await dialog.getByLabel('Expense category',{exact:true}).fill('Muted QA');await dialog.getByRole('button',{name:'Save expense',exact:true}).click();await expect(dialog).toBeHidden();expect(await successCount(page)).toBe(count);
  expect(await page.evaluate(()=>window.__motionQA.errors)).toEqual([]);
