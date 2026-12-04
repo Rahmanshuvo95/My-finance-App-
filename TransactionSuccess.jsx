@@ -1,4 +1,4 @@
-import React,{useEffect,useRef,useState} from 'react';
+import React,{useLayoutEffect,useRef,useState} from 'react';
 import {money} from './ledger.js';
 import {loanMeta} from './loan-meta.js';
 import {reduceMotion} from './motion-navigation.js';
@@ -14,12 +14,16 @@ export default function TransactionSuccess({receipt,theme,privacy,accounts,onClo
  const kind=receipt.reversal_of?'refund':loanMeta(receipt)?.action||receipt.type||'generic';
  const [title,accent]=themes[kind]||themes.generic;
  const names=[receipt.account_id,receipt.transfer_account_id].filter(Boolean).map(id=>accounts.find(a=>a.id===id)?.name).filter(Boolean);
- useEffect(()=>{
+ useLayoutEffect(()=>{
   const dialog=ref.current;const previous=document.activeElement;
-  if(dialog&&!dialog.open)dialog.showModal();
+  if(dialog&&!dialog.open){
+   try{dialog.showModal();}catch{dialog.setAttribute('open','');}
+  }
   const reduced=reduceMotion();
-  const start=setTimeout(()=>setClosing(true),reduced?1350:1500);
-  const end=setTimeout(()=>closeRef.current(),reduced?1350:1770);
+  // Give touch and assistive users enough time to read and dismiss the receipt.
+  const visibleMs=6000;
+  const start=!reduced?setTimeout(()=>setClosing(true),visibleMs):null;
+  const end=setTimeout(()=>closeRef.current(),visibleMs+(reduced?0:270));
   return()=>{clearTimeout(start);clearTimeout(end);if(dialog?.open)dialog.close();if(previous?.isConnected)previous.focus({preventScroll:true});};
  },[]);
  return <dialog ref={ref} className={'ift-success-dialog '+(closing?'ift-success-closing':'')} data-theme={theme} style={{'--receipt-accent':accent}} aria-label={title} onCancel={e=>{e.preventDefault();onClose();}} onClick={e=>{if(e.target===e.currentTarget)onClose();}}>

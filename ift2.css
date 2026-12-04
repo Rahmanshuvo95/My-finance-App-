@@ -47,3 +47,9 @@ body{background:radial-gradient(ellipse at 5% 15%,#d5ebffbd,transparent 55%),rad
 @supports not (backdrop-filter:blur(1px)){.ift2-shell .panel,.ift2-shell .account-cards,.ift2-shell .mobile-nav{background:var(--ift2-surface)}}
 @media(prefers-reduced-transparency:reduce){.ift2-shell .panel,.ift2-shell .list,.ift2-shell .mobile-nav,.ift2-shell .account-cards{background:var(--ift2-surface);backdrop-filter:none;-webkit-backdrop-filter:none}.dialog{backdrop-filter:none;-webkit-backdrop-filter:none}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.ift2-shell button:active{transform:none!important}}
+
+.privacy-button .privacy-slash{opacity:0;transform:rotate(-45deg) scaleX(0);transition:transform .2s ease,opacity .2s ease}
+.privacy-button .privacy-slash[data-hidden=true]{opacity:1;transform:rotate(-45deg) scaleX(1)}
+.privacy-reveal-timer{position:absolute;inset:3px;border:1px solid currentColor;border-radius:inherit;pointer-events:none;animation:ift-privacy-reveal 5s linear both}
+@keyframes ift-privacy-reveal{from{opacity:.7}to{opacity:0}}
+@media(prefers-reduced-motion:reduce){.privacy-button .privacy-slash{transition:none}.privacy-reveal-timer{animation:none;opacity:.55}}

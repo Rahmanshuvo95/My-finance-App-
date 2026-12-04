@@ -51,3 +51,25 @@ test('reduced motion and browsers without native transitions remain usable',asyn
  await page.emulateMedia({reducedMotion:'no-preference'});await page.evaluate(()=>document.startViewTransition=undefined);await view(page,'Activity');await expect(page.locator('main.main')).toHaveAttribute('data-motion','fallback');await expect(page.locator('main.main')).toHaveCSS('opacity','1');
  expect(await page.evaluate(()=>window.__motionQA.errors)).toEqual([]);
 });
+
+test('successful saves show a private receipt and the balance reveal expires',async({page})=>{
+ await page.goto('/?demo=1');
+ const fund=page.locator('.net-card h2');
+ await expect(fund).not.toHaveText('••••');
+ await page.getByRole('button',{name:'Hide balances',exact:true}).click();
+ await expect(fund).toHaveText('••••');
+ await page.getByRole('button',{name:'Show balances',exact:true}).click();
+ await expect(fund).not.toHaveText('••••');
+ await expect(fund).toHaveText('••••',{timeout:6500});
+ await page.getByRole('button',{name:'Add a transaction',exact:true}).click();
+ await page.getByRole('menuitem',{name:'Expense',exact:true}).click();
+ const form=page.getByRole('dialog',{name:'New expense',exact:true});
+ await form.getByLabel('Amount (BDT)',{exact:true}).fill('125');
+ await form.getByLabel('Expense category',{exact:true}).fill('Receipt QA');
+ await form.getByRole('button',{name:'Save expense',exact:true}).click();
+ const receipt=page.getByRole('dialog',{name:'Expense recorded',exact:true});
+ await expect(receipt).toBeVisible();
+ await expect(receipt.locator('.ift-success-amount')).toHaveText('••••');
+ await receipt.getByRole('button',{name:'Done',exact:true}).click();
+ await expect(receipt).toBeHidden();
+});
