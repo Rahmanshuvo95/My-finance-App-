@@ -20,8 +20,10 @@ export default function TransactionSuccess({receipt,theme,privacy,accounts,onClo
    try{dialog.showModal();}catch{dialog.setAttribute('open','');}
   }
   const reduced=reduceMotion();
-  const start=setTimeout(()=>setClosing(true),reduced?2400:2200);
-  const end=setTimeout(()=>closeRef.current(),reduced?2400:2470);
+  // Give touch and assistive users enough time to read and dismiss the receipt.
+  const visibleMs=6000;
+  const start=!reduced?setTimeout(()=>setClosing(true),visibleMs):null;
+  const end=setTimeout(()=>closeRef.current(),visibleMs+(reduced?0:270));
   return()=>{clearTimeout(start);clearTimeout(end);if(dialog?.open)dialog.close();if(previous?.isConnected)previous.focus({preventScroll:true});};
  },[]);
  return <dialog ref={ref} className={'ift-success-dialog '+(closing?'ift-success-closing':'')} data-theme={theme} style={{'--receipt-accent':accent}} aria-label={title} onCancel={e=>{e.preventDefault();onClose();}} onClick={e=>{if(e.target===e.currentTarget)onClose();}}>
