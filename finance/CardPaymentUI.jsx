@@ -6,11 +6,11 @@ import './card-payments.css';
 
 const cash=n=>money(n/100);
 export function CardPaymentHistory({card,accounts}){
- const {rows,monthTotal}=card.payment;
+ const {rows,monthTotal,lastPayment}=card.payment;
  return <section className="panel card-payment-panel" aria-label={'Card payments for '+card.account.name}>
   <h3>Card Payments</h3>
-  <dl><div><dt>Recorded this month</dt><dd>{cash(monthTotal)}</dd></div><div><dt>Last payment</dt><dd>{rows[0]?cash(Number(rows[0].amount)*100)+' · '+rows[0].transaction_date:'None recorded'}</dd></div></dl>
-  <details><summary>Payment history ({rows.length})</summary>{rows.length?<ul>{rows.map(row=><li key={row.id}><span>{row.transaction_date} · {accounts.find(a=>a.id===row.account_id)?.name||'Funding account'}</span><strong>{money(row.amount)}</strong></li>)}</ul>:<p className="muted">Payments recorded as transfers from a funding account appear here.</p>}</details>
+  <dl><div><dt>Recorded this month</dt><dd>{cash(monthTotal)}</dd></div><div><dt>Last payment</dt><dd>{lastPayment?cash(lastPayment.net)+' · '+lastPayment.transaction_date:'None recorded'}</dd></div></dl>
+  <details><summary>Payment history ({rows.length})</summary>{rows.length?<ul>{rows.map(row=><li key={row.id}><span>{row.transaction_date} · {accounts.find(a=>a.id===row.account_id)?.name||'Funding account'}</span><strong>{cash(row.net)} net</strong>{row.reversed>0&&<small>Original {cash(row.gross)} · {row.net===0?'Fully reversed':'Partially reversed'}: {row.reversals.map(r=>cash(Number(r.amount)*100)+' on '+r.transaction_date).join(', ')}</small>}</li>)}</ul>:<p className="muted">Payments recorded as transfers from a funding account appear here.</p>}</details>
   <small>Based on IFT records, not confirmed by your bank.</small>
  </section>;
 }

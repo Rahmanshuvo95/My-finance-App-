@@ -2,6 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {balances,totals} from './ledger.js';
 import {fundSummary} from './card-balances.js';
+import {statementSummaries} from './finance/engine.js';
 import {combinedPayoff,paymentForTarget,paymentConfirmation,paymentDestination,payoffProjection,summarizeCardPayments} from './finance/card-payments.js';
 
 const today='2026-12-06';
@@ -38,4 +39,38 @@ test('forecast handles paid cards, insufficient history, spending, fees, interes
  assert.equal(paymentForTarget({outstanding:12000000,spending:1000000,months:6,today}),3000000);
  assert.equal(combinedPayoff([{outstanding:1,payoff:give({})},{outstanding:2,payoff:give({spending:1000000})}],today).months,6);
  assert.equal(combinedPayoff([{outstanding:1,payoff:give({payment:null})}],today).status,'unavailable');
+});
+
+test('fully reversed card payments remain in history but clear all payment totals and restore the statement due',()=>{
+ const original=transfer('p',today,10000);
+ const refunded={...transfer('return',today,10000,'card','bank'),reversal_of:'p'};
+ const rows=[original,refunded];
+ const report=summarizeCardPayments(card,accounts,rows,today);
+ assert.equal(report.monthTotal,0);
+ assert.deepEqual(report.windows.map(w=>w.paid),[0,0,0]);
+ assert.deepEqual(report.rows.map(r=>[r.id,r.gross,r.reversed,r.net,r.reversals[0].id]),[['p',1000000,1000000,0,'return']]);
+ assert.equal(report.lastPayment,null);
+ assert.equal(report.monthlyPayment,null);
+ assert.equal(balances(accounts,rows).card,-30000);
+ assert.equal(balances(accounts,rows).bank,42000);
+ assert.deepEqual(totals(rows,'2026-12'),{income:0,expense:0});
+ const billed={...card,last_billing_date:'2026-12-01',next_payment_due_date:'2026-12-24',statement_due_amount:30000};
+ const statement=statementSummaries([bank,billed,other],rows,[],today)[0];
+ assert.equal(statement.latest.payments,0);
+ assert.equal(statement.latest.remaining,3000000);
+});
+test('a later partial reversal restates the original period only after the reversal posts',()=>{
+ const original=transfer('p','2026-11-26',10000);
+ const partial={...transfer('partial','2026-12-03',4000,'card','bank'),reversal_of:'p'};
+ const future={...transfer('future','2026-12-08',6000,'card','bank'),reversal_of:'p'};
+ const mismatched={...transfer('unrelated','2026-12-04',500,'card','other'),reversal_of:'p'};
+ const rows=[original,partial,future,mismatched];
+ const before=summarizeCardPayments(card,accounts,rows,'2026-11-30');
+ assert.equal(before.monthTotal,1000000);
+ const after=summarizeCardPayments(card,accounts,rows,today);
+ assert.equal(after.monthTotal,0);
+ assert.equal(after.lastPayment.net,600000);
+ assert.deepEqual(after.windows.map(w=>w.paid),[600000,600000,600000]);
+ const billed={...card,last_billing_date:'2026-11-23',next_payment_due_date:'2026-12-24',statement_due_amount:30000};
+ assert.equal(statementSummaries([bank,billed],rows,[],today)[0].latest.remaining,2400000);
 });
