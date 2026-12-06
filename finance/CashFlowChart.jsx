@@ -1,20 +1,19 @@
 import React,{useId,useMemo,useState} from 'react';
 import {money} from '../ledger.js';
-import {balancesHidden} from '../privacy.js';
 import {recordedCashFlow} from './cash-flow.js';
 
 const axis=n=>{const value=n/100;return Math.abs(value)>=1000?(value/1000).toLocaleString('en-GB',{maximumFractionDigits:1})+'k':value.toLocaleString('en-GB',{maximumFractionDigits:0});};
 export function CashFlowChart({transactions,month,today,quickAdd}){
  const id=useId().replaceAll(':',''),flow=useMemo(()=>recordedCashFlow(transactions,month,today),[transactions,month,today]);
  const [selection,setSelection]=useState(null),index=selection?.month===month?Math.min(selection.index,flow.points.length-1):flow.points.length-1;
- const point=flow.points[index],hidden=balancesHidden(),pick=i=>setSelection({month,index:Math.max(0,Math.min(flow.points.length-1,i))});
+ const point=flow.points[index],pick=i=>setSelection({month,index:Math.max(0,Math.min(flow.points.length-1,i))});
  const max=Math.max(1,...flow.points.flatMap(p=>[p.income,p.expense])),min=Math.min(0,...flow.points.flatMap(p=>[p.income,p.expense]));
  const span=max-min||1,x=i=>34+i*288/Math.max(1,flow.points.length-1),y=value=>112-(value-min)/span*88;
  const line=key=>flow.points.map((p,i)=>(i?'L':'M')+x(i).toFixed(2)+','+y(p[key]).toFixed(2)).join(' ');
  const labels=[0,Math.floor((flow.points.length-1)/2),flow.points.length-1].filter((n,i,a)=>n>=0&&a.indexOf(n)===i);
  function pointer(e){const box=e.currentTarget.getBoundingClientRect(),position=((e.clientX-box.left)/box.width*340-34)/288;pick(Math.round(position*(flow.points.length-1)));}
  return <section className="panel home-cash-flow" aria-label="Recorded cash flow"><div className="cash-flow-heading"><div><h2>Cash Flow</h2><span>Recorded income &amp; expense</span></div>{quickAdd}</div>
- {hidden?<div className="cash-flow-private">Financial chart hidden</div>:!flow.hasActivity?<div className="cash-flow-empty">Your recorded income and expenses will appear here. Transfers and planned entries are excluded.</div>:<>
+ {!flow.hasActivity?<div className="cash-flow-empty">Your recorded income and expenses will appear here. Transfers and planned entries are excluded.</div>:<>
  <div className="cash-flow-legend"><span><i className="income-dot"/>Income</span><span><i className="expense-dot"/>Expense</span><small>Cumulative · BDT</small></div>
  <svg className="cash-flow-svg" viewBox="0 0 340 138" role="img" aria-label={'Recorded income and expense for '+month} onPointerDown={pointer} onPointerMove={e=>{if(e.pointerType==='mouse')pointer(e);}}>
  <defs><linearGradient id={'cash-income-'+id} x1="0" y1="0" x2="0" y2="1"><stop stopColor="var(--cash-income)" stopOpacity=".18"/><stop offset="1" stopColor="var(--cash-income)" stopOpacity="0"/></linearGradient><linearGradient id={'cash-expense-'+id} x1="0" y1="0" x2="0" y2="1"><stop stopColor="var(--cash-expense)" stopOpacity=".19"/><stop offset="1" stopColor="var(--cash-expense)" stopOpacity="0"/></linearGradient></defs>

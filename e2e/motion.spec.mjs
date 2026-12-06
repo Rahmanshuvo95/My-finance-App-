@@ -52,7 +52,7 @@ test('reduced motion and browsers without native transitions remain usable',asyn
  expect(await page.evaluate(()=>window.__motionQA.errors)).toEqual([]);
 });
 
-test('successful saves show a private receipt and the balance reveal expires',async({page})=>{
+test('successful saves show the receipt amount while only the main balance stays private',async({page})=>{
  await page.goto('/?demo=1');
  const fund=page.locator('.net-card h2');
  await expect(fund).not.toHaveText('••••');
@@ -69,7 +69,8 @@ test('successful saves show a private receipt and the balance reveal expires',as
  await form.getByRole('button',{name:'Save expense',exact:true}).click();
  const receipt=page.getByRole('dialog',{name:'Expense recorded',exact:true});
  await expect(receipt).toBeVisible();
- await expect(receipt.locator('.ift-success-amount')).toHaveText('••••');
+ await expect(receipt.locator('.ift-success-amount')).toHaveText(/125\.00/);
  await receipt.getByRole('button',{name:'Done',exact:true}).click();
  await expect(receipt).toBeHidden();
+ await expect(fund).toHaveText('••••');
 });

@@ -1,0 +1,17 @@
+.card-payment-panel{padding:1rem;margin:0 0 1rem;min-width:0}
+.card-payment-panel h3,.card-payment-panel h4{margin:.25rem 0 .6rem}
+.card-payment-panel p{margin:.4rem 0}
+.card-payment-panel dl{margin:.6rem 0;display:grid;gap:.5rem}
+.card-payment-panel dl div,.card-payment-panel li{display:flex;gap:.5rem;justify-content:space-between;flex-wrap:wrap}
+.card-payment-panel dd{margin:0;font-weight:700}
+.card-payment-panel ul{padding:0;margin:.45rem 0;list-style:none}
+.card-payment-panel li{padding:.4rem 0;border-bottom:1px solid var(--line)}
+.card-payment-panel details{margin:.55rem 0}
+.card-payment-panel summary{cursor:pointer;font-weight:650}
+.card-payoff-row{padding:.75rem 0;border-top:1px solid var(--line);margin-top:.75rem}
+.card-payoff-scenario label{display:grid;gap:.3rem;font-size:.9rem;min-width:0}
+.card-payoff-scenario input{min-width:0;width:100%}
+.card-receipt-detail{display:grid;gap:.3rem;margin:.6rem 0}
+.card-receipt-detail small{display:flex;gap:.75rem;justify-content:space-between}
+@keyframes ift-fund-unmask{from{opacity:.4;transform:translateY(2px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:no-preference){.net-card .main-balance-visible{animation:ift-fund-unmask .24s ease-out}}

@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {BALANCE_REVEAL_MS,amountInputType,balancesHidden,balancesRevealing,concealRevealedBalances,setBalancesHidden,toggleBalances} from './privacy.js';
+import {money} from './ledger.js';
+import {BALANCE_REVEAL_MS,balancePrivacyEnabled,balancesHidden,balancesRevealing,concealRevealedBalances,setBalancesHidden,toggleBalances} from './privacy.js';
 
 test('temporary reveal never changes the stored preference and expires after five seconds', t=>{
  t.mock.timers.enable({apis:['setTimeout','Date'],now:10000});
@@ -13,14 +14,14 @@ test('temporary reveal never changes the stored preference and expires after fiv
   assert.equal(balancesHidden(),true);
   assert.equal(storage.get('ift-balance-hidden'),'yes');
   toggleBalances();
-  assert.equal(amountInputType(),'number');
+  assert.equal(balancePrivacyEnabled(),true);
   assert.equal(balancesRevealing(),true);
+  assert.match(money(1234),/1,234/);
   assert.equal(storage.get('ift-balance-hidden'),'yes');
   t.mock.timers.tick(BALANCE_REVEAL_MS-1);
   assert.equal(balancesHidden(),false);
   t.mock.timers.tick(1);
   assert.equal(balancesHidden(),true);
-  assert.equal(amountInputType(),'password');
   toggleBalances();
   concealRevealedBalances();
   assert.equal(balancesHidden(),true);
