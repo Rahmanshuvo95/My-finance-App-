@@ -69,7 +69,7 @@ test('app shell reloads while offline after a complete initial install',async({p
 test('repair keeps unrelated saved storage and opens sign-in',async({page},info)=>{
  await page.goto('/recover.html',{waitUntil:'domcontentloaded'});
  await page.evaluate(()=>localStorage.setItem('ift-qa-sentinel','keep'));
- await page.getByRole('button',{name:'Repair and reopen IFT',exact:true}).click();
+ await page.getByRole('button',{name:'Update and reopen IFT',exact:true}).click();
  await expect(page.getByRole('heading',{name:/^(Good to see you\.|Welcome to IFT)$/})).toBeVisible();
  expect(await page.evaluate(()=>localStorage.getItem('ift-qa-sentinel'))).toBe('keep');
  await noOverflow(page);await shot(page,info,'iphone-repaired');
