@@ -1,3 +1,4 @@
+import {summarizeCardPayments,payoffProjection,combinedPayoff} from './card-payments.js';
 import {balances,cents} from '../ledger.js';
 import {financialEffect} from '../transaction-semantics.js';
 import {isLoanOpening,loanMeta} from '../loan-meta.js';
@@ -34,7 +35,10 @@ export function intelligence({accounts=[],transactions=[],items=[],events=[],pre
  items=items.map(i=>['commitment','loan_due'].includes(i.kind)?{...i,data:{...i.data,amount:Math.max(0,cents(i.data.amount)-sum(transactions,t=>t.planning_item_id===i.id?cents(t.amount):0))/100}}:i);
  const prefs={...DEFAULT_PREFS,...preferences,weights:{...DEFAULT_PREFS.weights,...preferences.weights}},values=balances(accounts,transactions),month=today.slice(0,7),actual=periodTotals(transactions,month),plans=items.filter(active).map(data);
  const liquid=sum(accounts,a=>cashTypes.includes(a.type)?cents(values[a.id]||0):0),assets=sum(accounts,a=>Math.max(0,cents(values[a.id]||0))),liabilities=sum(accounts,a=>Math.max(0,-cents(values[a.id]||0)));
- const cards=statementSummaries(accounts,transactions,items,today),horizon=Math.min(90,Math.max(7,Number(prefs.horizon_days)||30)),end=addDays(today,horizon-1);
+ const cards=statementSummaries(accounts,transactions,items,today).map(c=>{
+  const payment=summarizeCardPayments(c.account,accounts,transactions,today,prefs.history_start_date);
+  return {...c,payment,payoff:payoffProjection({outstanding:c.outstanding,payment:payment.monthlyPayment,spending:payment.monthlySpend??0,today})};
+ }),cardPayoff=combinedPayoff(cards,today),horizon=Math.min(90,Math.max(7,Number(prefs.horizon_days)||30)),end=addDays(today,horizon-1);
  const pastBoundary=addDays(today,-90),allEvents=calendarEvents(items,events,pastBoundary,addDays(today,90));for(const i of items.filter(i=>active(i)&&['commitment','loan_due'].includes(i.kind)&&i.data.due_date<pastBoundary))allEvents.push(...calendarEvents([i],[],i.data.due_date,i.data.due_date));for(const e of events.filter(e=>e.status==='pending'&&e.occurrence_date<pastBoundary))allEvents.push(...calendarEvents([], [e],e.occurrence_date,e.occurrence_date));const raw=[...cards.flatMap(c=>c.obligations),...allEvents.filter(e=>!['completed','skipped'].includes(e.status)).map(e=>({...e,due_date:e.date}))];
  const grouped=new Map();for(const e of raw){if(e.direction!=='out')continue;if(e.statement_id&&cards.some(c=>c.history.some(s=>s.id===e.statement_id)))continue;const key=e.key||e.id;const old=grouped.get(key);if(!old||e.amount>old.amount)grouped.set(key,e);}
  const obligations=[...grouped.values()],commitments=obligations.filter(c=>c.due_date<=end),committed=sum(commitments,c=>c.amount),budgetRules=plans.filter(i=>i.kind==='budget'),budgets=[];
@@ -60,7 +64,7 @@ export function intelligence({accounts=[],transactions=[],items=[],events=[],pre
  if(goals.some(g=>!g.valid))insights.push({priority:1,title:'Savings allocations need review',text:'Allocated goal funds exceed the linked savings balance.',action:'goals'});
  const recent=transactions.filter(t=>t.transaction_date>=addDays(today,-30)&&financialEffect(t,index).expense===1),typical=recent.length>=5?sum(recent,t=>cents(t.amount))/recent.length:null;
  const anomalies=typical?recent.filter(t=>cents(t.amount)>typical*3):[];
- return {today,month,prefs,accounts,transactions,values,liquid,assets,liabilities,netWorth:assets-liabilities,actual,previous,cards,budgets,goals,safe,health,saved,savingsRate,monthlyDebt,dti,expenseRatio:ratio(actual.expense,income),essentialSpent,discretionarySpent:actual.expense-essentialSpent,reserveCoverage,averageIncome,incomeStability:stableIncome,fullMonths,obligations,calendar:allEvents,insights:insights.sort((a,b)=>a.priority-b.priority),anomalies};
+ return {today,month,prefs,accounts,transactions,values,liquid,assets,liabilities,netWorth:assets-liabilities,actual,previous,cards,cardPayoff,budgets,goals,safe,health,saved,savingsRate,monthlyDebt,dti,expenseRatio:ratio(actual.expense,income),essentialSpent,discretionarySpent:actual.expense-essentialSpent,reserveCoverage,averageIncome,incomeStability:stableIncome,fullMonths,obligations,calendar:allEvents,insights:insights.sort((a,b)=>a.priority-b.priority),anomalies};
 }
 export function cashForecast(state,days=30,scenario='expected'){
  days=Math.min(90,Math.max(7,Number(days)||30));const history=state.fullMonths;const daily=history.length?sum(history,m=>Math.max(0,m.expense))/sum(history,m=>Number(monthEnd(m.month).slice(-2))):null;

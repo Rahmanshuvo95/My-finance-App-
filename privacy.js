@@ -6,7 +6,7 @@ const notify=()=>{if(typeof window!=='undefined')window.dispatchEvent(new Event(
 const clearReveal=()=>{clearTimeout(revealTimer);revealTimer=null;revealUntil=0;};
 export const balancesRevealing=()=>hidden&&Date.now()<revealUntil;
 export const balancesHidden=()=>hidden&&!balancesRevealing();
-export const amountInputType=()=>balancesHidden()?'password':'number';
+export const balancePrivacyEnabled=()=>hidden;
 export function concealRevealedBalances(){
  if(!revealUntil)return;
  clearReveal();notify();
