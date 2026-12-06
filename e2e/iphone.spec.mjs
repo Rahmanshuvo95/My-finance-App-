@@ -69,8 +69,38 @@ test('app shell reloads while offline after a complete initial install',async({p
 test('repair keeps unrelated saved storage and opens sign-in',async({page},info)=>{
  await page.goto('/recover.html',{waitUntil:'domcontentloaded'});
  await page.evaluate(()=>localStorage.setItem('ift-qa-sentinel','keep'));
- await page.getByRole('button',{name:'Repair and reopen IFT',exact:true}).click();
+ // The live smoke check can run before or after the rollout. The candidate
+ // build must always expose the new label; production can still have the old one.
+ const buttonName=info.project.name.startsWith('live')?/^(Repair|Update) and reopen IFT$/:/^Update and reopen IFT$/;
+ await page.getByRole('button',{name:buttonName}).click();
  await expect(page.getByRole('heading',{name:/^(Good to see you\.|Welcome to IFT)$/})).toBeVisible();
  expect(await page.evaluate(()=>localStorage.getItem('ift-qa-sentinel'))).toBe('keep');
  await noOverflow(page);await shot(page,info,'iphone-repaired');
+});
+
+test('app update is reachable from Profile and App Settings in the candidate',async({page},info)=>{
+ test.skip(info.project.name.startsWith('live'),'Candidate-only controls are checked before rollout.');
+ await page.goto('/?demo=1');
+ await page.getByRole('button',{name:'Open profile menu',exact:true}).click();
+ await expect(page.getByRole('link',{name:/^Update App/})).toHaveAttribute('href','/recover.html');
+ await page.getByRole('button',{name:/^App Settings/}).click();
+ await page.getByRole('link',{name:'Update App / Clear Cache',exact:true}).click();
+ await expect(page.getByRole('heading',{name:'Update App / Clear Cache',exact:true})).toBeVisible();
+});
+
+test('a failed connectivity check leaves the IFT and unrelated caches intact',async({page},info)=>{
+ test.skip(info.project.name.startsWith('live'),'Validate the candidate behavior before rollout.');
+ await page.goto('/recover.html');
+ await page.evaluate(async()=>{
+  await caches.open('ift-static-qa-preserve');
+  await caches.open('qa-unrelated');
+  localStorage.setItem('ift-qa-sentinel','keep');
+ });
+ await page.route(url=>url.searchParams.has('ift-connection-check'),route=>route.abort());
+ const update=page.getByRole('button',{name:'Update and reopen IFT',exact:true});
+ await update.click();
+ await expect(page.getByRole('status')).toContainText('Could not finish updating IFT');
+ await expect(update).toBeEnabled();
+ expect(await page.evaluate(()=>caches.keys())).toEqual(expect.arrayContaining(['ift-static-qa-preserve','qa-unrelated']));
+ expect(await page.evaluate(()=>localStorage.getItem('ift-qa-sentinel'))).toBe('keep');
 });
